@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATA Real MCP Connector – Documentation</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.65; max-width: 820px; margin: 0 auto; padding: 48px 20px 80px; color: #1f2328; background: #fff; }
+  @media (prefers-color-scheme: dark) { body { color: #e6e6e6; background: #121212; } a { color: #7ab7ff; } code, pre { background: #1e1e1e !important; } th, td { border-color: #333 !important; } }
+  h1 { font-size: 2rem; margin-bottom: 4px; }
+  h2 { font-size: 1.3rem; margin-top: 2.2em; }
+  h3 { font-size: 1.05rem; margin-top: 1.6em; }
+  .meta { color: #6b7280; margin-top: 0; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  pre { background: #f3f4f6; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: .88em; }
+  table { border-collapse: collapse; width: 100%; font-size: .93em; }
+  th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>ATA Real MCP Connector</h1>
+<p class="meta">Documentation · Version 1.0.0 · Updated December 2, 2026</p>
+
+<p>The ATA Real connector gives AI assistants read-only access to ATA Real's public real estate listings in Ho Chi Minh City, Vietnam (houses and land for sale). It is a remote <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server.</p>
+
+<h2>Connection</h2>
+<table>
+  <tr><th>Endpoint</th><td><code>https://ata-real-mcp.ata-real-mcp.workers.dev/mcp</code></td></tr>
+  <tr><th>Transport</th><td>Streamable HTTP (stateless, JSON responses). <code>POST</code> JSON-RPC 2.0 messages.</td></tr>
+  <tr><th>Protocol versions</th><td>2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05</td></tr>
+  <tr><th>Authentication</th><td>None. All data is public listing information.</td></tr>
+  <tr><th>Capabilities</th><td>Tools only (no resources, prompts or sampling). All tools are read-only.</td></tr>
+  <tr><th>Health check</th><td><code>GET https://ata-real-mcp.ata-real-mcp.workers.dev/health</code></td></tr>
+</table>
+
+<h2>Tools</h2>
+
+<h3><code>search_listings</code></h3>
+<p>Search available listings. All parameters are optional and combined with AND. Prices are in Vietnamese dong (VND).</p>
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+  <tr><td><code>listing_type</code></td><td>"sale" | "rent"</td><td>For sale or for rent.</td></tr>
+  <tr><td><code>property_type</code></td><td>"apartment" | "house" | "land" | "shophouse" | "office" | "room"</td><td>Kind of property.</td></tr>
+  <tr><td><code>district</code></td><td>string</td><td>District, e.g. "Quận 12" or "District 12". Accent-insensitive, whole-word match.</td></tr>
+  <tr><td><code>city</code></td><td>string</td><td>City, e.g. "Hồ Chí Minh".</td></tr>
+  <tr><td><code>min_price_vnd</code>, <code>max_price_vnd</code></td><td>number</td><td>Price range in VND (e.g. 6 tỷ = 6000000000).</td></tr>
+  <tr><td><code>min_bedrooms</code></td><td>integer</td><td>Minimum bedrooms.</td></tr>
+  <tr><td><code>min_area_m2</code>, <code>max_area_m2</code></td><td>number</td><td>Area range in m².</td></tr>
+  <tr><td><code>keyword</code></td><td>string</td><td>Free text over title, address and description.</td></tr>
+  <tr><td><code>sort</code></td><td>"newest" | "price_asc" | "price_desc" | "area_desc"</td><td>Default "newest".</td></tr>
+  <tr><td><code>include_unavailable</code></td><td>boolean</td><td>Include sold/rented listings. Default false.</td></tr>
+  <tr><td><code>limit</code></td><td>integer 1–50</td><td>Default 10.</td></tr>
+</table>
+<p>Returns <code>{ total_matches, returned, listings: [{ id, title, listing_type, property_type, district, city, price_vnd, price_text, area_m2, bedrooms, status, url, updated_at }] }</code>.</p>
+
+<h3><code>get_listing</code></h3>
+<p>Full details of one listing: description, address (street and ward), size, price and contact. Parameter: <code>id</code> (string, e.g. "ATA-0222").</p>
+
+<h3><code>list_areas</code></h3>
+<p>No parameters. Returns the districts that currently have available listings, with counts for sale and for rent.</p>
+
+<h2>Example</h2>
+<pre>curl -X POST https://ata-real-mcp.ata-real-mcp.workers.dev/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
+       "params":{"name":"search_listings",
+                 "arguments":{"district":"Quận 12","max_price_vnd":6000000000,"sort":"price_asc"}}}'</pre>
+
+<h3>Example prompts</h3>
+<ul>
+  <li>"Find houses for sale in District 12 under 6 billion VND."</li>
+  <li>"Show me land plots in Quận 12, cheapest first."</li>
+  <li>"Which districts does ATA Real have listings in?"</li>
+  <li>"Give me the full details of listing ATA-0222."</li>
+</ul>
+
+<h2>Data and limits</h2>
+<ul>
+  <li>Listings are maintained by ATA Real and refreshed at most every 5 minutes.</li>
+  <li>Owner names, phone numbers and cadastral details are never exposed; contact goes through ATA Real.</li>
+  <li>Coverage: Ho Chi Minh City, Vietnam. Information is for reference only; verify details before any transaction.</li>
+  <li>Errors are returned as tool results with <code>isError: true</code> and a human-readable message.</li>
+</ul>
+
+<h2>Support</h2>
+<p><a href="mailto:support@atagreen.com">support@atagreen.com</a> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
+</body>
+</html>
