@@ -20,9 +20,9 @@
 </head>
 <body>
 <h1>ATA Real MCP Connector</h1>
-<p class="meta">Documentation · Version 1.0.0 · Updated December 2, 2026</p>
+<p class="meta">Documentation · Version 1.1.0 · Updated December 2, 2026</p>
 
-<p>The ATA Real connector gives AI assistants read-only access to ATA Real's public real estate listings in Ho Chi Minh City, Vietnam (houses and land for sale). It is a remote <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server.</p>
+<p>The ATA Real connector gives AI assistants read-only access to ATA Real's public real estate listings in Ho Chi Minh City, Vietnam: houses and land for sale, apartments and whole houses for rent, and office space for lease. It is a remote <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server.</p>
 
 <h2>Connection</h2>
 <table>
@@ -42,12 +42,12 @@
   <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
   <tr><td><code>listing_type</code></td><td>"sale" | "rent"</td><td>For sale or for rent.</td></tr>
   <tr><td><code>property_type</code></td><td>"apartment" | "house" | "land" | "shophouse" | "office" | "room"</td><td>Kind of property.</td></tr>
-  <tr><td><code>district</code></td><td>string</td><td>District, e.g. "Quận 12" or "District 12". Accent-insensitive, whole-word match.</td></tr>
+  <tr><td><code>district</code></td><td>string</td><td>District, e.g. "Quận 1", "District 1", "Q1" or "Tân Bình". Accent-insensitive, whole-word match ("Quận 1" does not match "Quận 12").</td></tr>
   <tr><td><code>city</code></td><td>string</td><td>City, e.g. "Hồ Chí Minh".</td></tr>
-  <tr><td><code>min_price_vnd</code>, <code>max_price_vnd</code></td><td>number</td><td>Price range in VND (e.g. 6 tỷ = 6000000000).</td></tr>
+  <tr><td><code>min_price_vnd</code>, <code>max_price_vnd</code></td><td>number</td><td>Price range in VND: total price for sales (6 tỷ = 6000000000), monthly rent for rentals (14 triệu = 14000000). Office listings quote an indicative USD/m²/month range in the description and have no VND price, so price filters exclude them.</td></tr>
   <tr><td><code>min_bedrooms</code></td><td>integer</td><td>Minimum bedrooms.</td></tr>
   <tr><td><code>min_area_m2</code>, <code>max_area_m2</code></td><td>number</td><td>Area range in m².</td></tr>
-  <tr><td><code>keyword</code></td><td>string</td><td>Free text over title, address and description.</td></tr>
+  <tr><td><code>keyword</code></td><td>string</td><td>Free text over title, address and description, e.g. a street ("Cộng Hòa") or building name.</td></tr>
   <tr><td><code>sort</code></td><td>"newest" | "price_asc" | "price_desc" | "area_desc"</td><td>Default "newest".</td></tr>
   <tr><td><code>include_unavailable</code></td><td>boolean</td><td>Include sold/rented listings. Default false.</td></tr>
   <tr><td><code>limit</code></td><td>integer 1–50</td><td>Default 10.</td></tr>
@@ -70,16 +70,20 @@
 <h3>Example prompts</h3>
 <ul>
   <li>"Find houses for sale in District 12 under 6 billion VND."</li>
-  <li>"Show me land plots in Quận 12, cheapest first."</li>
+  <li>"Show me 2-bedroom apartments for rent in District 1 under 15 million VND a month."</li>
+  <li>"List office buildings for lease on Cộng Hòa street, Tân Bình."</li>
   <li>"Which districts does ATA Real have listings in?"</li>
-  <li>"Give me the full details of listing ATA-0222."</li>
+  <li>"Give me the full details of listing ATA-VP036."</li>
 </ul>
 
 <h2>Data and limits</h2>
 <ul>
   <li>Listings are maintained by ATA Real and refreshed at most every 5 minutes.</li>
   <li>Owner names, phone numbers and cadastral details are never exposed; contact goes through ATA Real.</li>
-  <li>Coverage: Ho Chi Minh City, Vietnam. Information is for reference only; verify details before any transaction.</li>
+  <li>Coverage (Ho Chi Minh City, Vietnam): houses and land for sale in District 12; apartments and whole houses for rent in Districts 1 and 3 and Tân Bình; office space for lease in Districts 1 and 3 and Tân Bình.</li>
+  <li>Listing IDs: <code>ATA-####</code> for sales, <code>ATA-R###</code> for residential rentals, <code>ATA-VP###</code> for offices.</li>
+  <li>Rental listings show the street and district but not the house number. Office listings show the building's public address.</li>
+  <li>Information is for reference only; verify details with ATA Real before any transaction.</li>
   <li>Errors are returned as tool results with <code>isError: true</code> and a human-readable message.</li>
 </ul>
 
